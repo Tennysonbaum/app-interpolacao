@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificador de interpolação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calma, exata, de caderno de exercícios corrigido — clínica, sem enfeite.
+   IDEA: a folha de conferência do professor: dados à esquerda, resposta grande, depois cada conta passo a passo.
+   PICTURE: o gráfico vivo dos nós e do polinômio, com x* marcado em amarelo.
+   COLOUR and TYPE: branco, preto, planos concreto #d8d8d4, amarelo #ffe600 só no resultado; Hanken Grotesk + STIX para variáveis.
+   LAYOUT: entradas e resultado lado a lado no topo, gráfico abaixo; seções de método em sequência, tabelas roláveis. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#ecece8);--mute:light-dark(#5d5d59,#a9a9a3);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accInk:#111110;--ok:light-dark(#1d6b3a,#7fd49c);--bad:light-dark(#b3261e,#ff8a80);--curve:light-dark(#111110,#ecece8);--fcol:light-dark(#8a8a84,#8a8a84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;margin:0 0 12px;font-weight:700}
+h3{font-size:17px;margin:22px 0 8px}
+.lead{color:var(--mute);margin:0 0 22px;max-width:70ch}
+i,.v{font-family:"STIX Two Text",Georgia,serif;font-style:italic;font-size:1.06em}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:500;margin:14px 0 4px}
+label small{font-weight:400;color:var(--mute)}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--ink)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+button{font:inherit;font-weight:500;min-height:44px;padding:8px 14px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.res{background:var(--plane);border-radius:10px;padding:20px 22px}
+.big{font-size:clamp(34px,6vw,56px);font-weight:700;line-height:1.05;display:inline-block;background:var(--acc);color:var(--accInk);padding:4px 12px;border-radius:6px;margin:6px 0 4px}
+.poly{font-size:20px;margin:10px 0 4px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{border:1.5px solid var(--line);border-radius:99px;padding:3px 12px;font-size:14px;white-space:nowrap}
+.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.na{color:var(--mute)}
+.fig{position:relative;min-height:320px;margin-top:16px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:18px;height:3px;background:currentColor;vertical-align:middle;margin-right:6px}
+.legend .ln::before{display:none}.legend .lp::before{background:var(--curve)}.legend .lf::before{background:var(--fcol);height:0;border-top:2px dashed var(--fcol)}.legend .lx::before{background:var(--acc);height:10px;width:3px}
+.sec{border-top:1.5px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;margin:6px 0 10px;font-size:15px}
+th,td{padding:6px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute);text-align:right}
+td.l,th.l{text-align:left}
+tr.hi td{background:light-dark(#fff8b3,#3a3820)}
+td.hi{background:light-dark(#fff8b3,#3a3820);font-weight:700}
+.steps{margin:6px 0;padding:0;list-style:none}
+.steps li{padding:6px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+.eq{font-size:17px;margin:8px 0;overflow-wrap:anywhere}
+.warn{border-left:4px solid var(--bad);padding:8px 14px;background:var(--plane);border-radius:0 6px 6px 0;margin:10px 0}
+.note{color:var(--mute);font-size:14px}
+details summary{cursor:pointer;font-weight:500;min-height:32px}
+.fr{border-bottom:1px dotted var(--mute)}
+.err{color:var(--bad);font-weight:500;margin-top:10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px 40px}
+@media(max-width:600px){table{font-size:13px}.poly{font-size:18px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Verificador de interpolação polinomial</h1>
+<p class="lead">Digite os nós e os valores; a página refaz Lagrange, diferenças divididas (Newton) e Gregory–Newton passo a passo, para você conferir cada conta feita à mão. Com números decimais ou frações a aritmética é exata.</p>
+<div class="top">
+<form id="frm" autocomplete="off">
+  <label for="xs">Nós <i>x</i><sub>i</sub> <small>(separe por espaço ou ponto e vírgula; vírgula é decimal)</small></label>
+  <input id="xs" value="0; 1; 2" inputmode="decimal">
+  <label for="ys">Valores <i>y</i><sub>i</sub> = <i>f</i>(<i>x</i><sub>i</sub>)</label>
+  <input id="ys" value="1; 2; 0" inputmode="decimal">
+  <div class="row2">
+    <div><label for="xe">Ponto <i>x</i>*</label><input id="xe" value="1,5" inputmode="decimal"></div>
+    <div><label for="mode">Aritmética</label><select id="mode"><option value="q">Exata (frações)</option><option value="f">Decimal (ponto flutuante)</option></select></div>
+  </div>
+  <label for="fx"><i>f</i>(<i>x</i>) <small>opcional: para erro real e gráfico. Ex.: exp(x), 1/(1+25x^2), sin(pi*x)</small></label>
+  <input id="fx" placeholder="deixe vazio se não houver f">
+  <label for="mm">max |<i>f</i><sup>(n+1)</sup>| no intervalo <small>opcional: para a cota do erro</small></label>
+  <input id="mm" placeholder="ex.: 2,72" inputmode="decimal">
+  <div class="btns">
+    <button type="button" id="fill">Preencher <i>y</i> com <i>f</i>(<i>x</i><sub>i</sub>)</button>
+    <button type="button" id="ex1">Exemplo das notas</button>
+    <button type="button" id="ex2">Exemplo de Runge</button>
+  </div>
+  <div id="ferr" class="err" role="alert"></div>
+</form>
+<div class="res" aria-live="polite">
+  <div id="rhead" class="note"></div>
+  <div id="rbig"></div>
+  <div id="rpoly" class="poly"></div>
+  <div id="chips" class="chips"></div>
+  <div class="fig"><svg id="plot" role="img" aria-label="Gráfico dos nós e do polinômio interpolador"></svg></div>
+  <div class="legend"><span class="lp">P<sub>n</sub>(x)</span><span class="lf" id="lgf">f(x)</span><span class="lx">x*</span><span class="ln">● nós</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap" id="sLag"></div></section>
+<section class="band sec"><div class="wrap" id="sNew"></div></section>
+<section class="band sec"><div class="wrap" id="sGN"></div></section>
+<section class="band sec"><div class="wrap" id="sErr"></div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const sub=k=>`<sub>${k}</sub>`, sup=k=>`<sup>${k}</sup>`;
+/* ---------- números ---------- */
+const fmtNum=v=>{
+  if(!isFinite(v))return'indefinido';
+  if(v===0||Math.abs(v)<1e-300)return'0';
+  const av=Math.abs(v);let s;
+  if(av>=1e-5&&av<1e12)s=String(parseFloat(v.toPrecision(10)));
+  else{const[m,e]=v.toExponential(6).split('e');s=String(parseFloat(m))+'·10'+sup(+e)}
+  return s.replace('.',',').replace(/^-/,'−');
+};
+const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a};
+const Q=(n,d=1n)=>{if(d===0n)throw new Error('Divisão por zero');if(d<0n){n=-n;d=-d}const g=gcd(n,d)||1n;return{n:n/g,d:d/g}};
+const qnum=a=>{let n=a.n,d=a.d;const L=Math.max(n.toString().length,d.toString().length)-300;if(L>0){const s=10n**BigInt(L);n/=s;d/=s;if(d===0n)return Infinity}return Number(n)/Number(d)};
+const fmtQ=a=>{
+  const neg=a.n<0n,n=neg?-a.n:a.n,d=a.d,sg=neg?'−':'';
+  if(d===1n)return sg+n;
+  let t=d,c2=0,c5=0;while(t%2n===0n){t/=2n;c2++}while(t%5n===0n){t/=5n;c5++}
+  const k=Math.max(c2,c5);
+  if(t===1n&&k<=10){let s=(n*10n**BigInt(k)/d).toString().padStart(k+1,'0');s=s.slice(0,-k)+','+s.slice(-k);return sg+s.replace(/0+$/,'').replace(/,$/,'')}
+  if(d.toString().length<=6&&n.toString().length<=9)return`<span class="fr" title="≈ ${fmtNum(qnum(a)).replace(/<[^>]+>/g,'')}">${sg}${n}/${d}</span>`;
+  return'≈ '+fmtNum((neg?-1:1)*qnum({n,d}));
+};
+const FQ={kind:'q',one:Q(1n),int:k=>Q(BigInt(k)),add:(a,b)=>Q(a.n*b.d+b.n*a.d,a.d*b.d),sub:(a,b)=>Q(a.n*b.d-b.n*a.d,a.d*b.d),mul:(a,b)=>Q(a.n*b.n,a.d*b.d),div:(a,b)=>Q(a.n*b.d,a.d*b.n),neg:a=>Q(-a.n,a.d),isZ:a=>a.n===0n,lt0:a=>a.n<0n,eq:(a,b)=>a.n===b.n&&a.d===b.d,num:qnum,fmt:fmtQ,isFrac:a=>{let t=a.d;while(t%2n===0n)t/=2n;while(t%5n===0n)t/=5n;return t!==1n}};
+const FF={kind:'f',one:1,int:k=>k,add:(a,b)=>a+b,sub:(a,b)=>a-b,mul:(a,b)=>a*b,div:(a,b)=>{if(b===0)throw new Error('Divisão por zero');return a/b},neg:a=>-a,isZ:a=>Math.abs(a)<1e-14,lt0:a=>a<0,eq:(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b)),num:a=>a,fmt:fmtNum,isFrac:()=>false};
+/* ---------- expressões f(x) ---------- */
+const FUN={sin:Math.sin,cos:Math.cos,tan:Math.tan,sen:Math.sin,tg:Math.tan,exp:Math.exp,ln:Math.log,log:Math.log10,sqrt:Math.sqrt,raiz:Math.sqrt,abs:Math.abs,asin:Math.asin,acos:Math.acos,atan:Math.atan,arctg:Math.atan,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh};
+const CON={pi:Math.PI,e:Math.E};
+function compile(src){
+  const toks=[];const re=/\s*(?:(\d+(?:[.,]\d*)?(?:e[+-]?\d+)?|[.,]\d+)|([a-zA-Zπ]+)|(\*\*|[-+*/^()]))/y;
+  let m,p=0;src=src.trim();
+  while(p<src.length){re.lastIndex=p;m=re.exec(src);if(!m)throw new Error('Símbolo inesperado em f: “'+src.slice(p,p+6)+'”');p=re.lastIndex;
+    if(m[1])toks.push({t:'n',v:parseFloat(m[1].replace(',','.'))});else if(m[2])toks.push({t:'i',v:m[2]==='π'?'pi':m[2].toLowerCase()});else toks.push({t:'o',v:m[3]==='**'?'^':m[3]});
+    while(p<src.length&&/\s/.test(src[p]))p++}
+  let i=0;const pk=()=>toks[i],eat=v=>{if(pk()&&pk().v===v){i++;return true}return false};
+  const expr=()=>{let a=term();for(;;){if(eat('+')){const b=term(),A=a;a=x=>A(x)+b(x)}else if(eat('-')){const b=term(),A=a;a=x=>A(x)-b(x)}else return a}};
+  const term=()=>{let a=unary();for(;;){if(eat('*')){const b=unary(),A=a;a=x=>A(x)*b(x)}else if(eat('/')){const b=unary(),A=a;a=x=>A(x)/b(x)}else if(pk()&&(pk().t!=='o'||pk().v==='(')){const b=unary(),A=a;a=x=>A(x)*b(x)}else return a}};
+  const unary=()=>{if(eat('-')){const a=unary();return x=>-a(x)}if(eat('+'))return unary();return power()};
+  const power=()=>{const a=atom();if(eat('^')){const b=unary();return x=>Math.pow(a(x),b(x))}return a};
+  const atom=()=>{const t=toks[i++];if(!t)throw new Error('Expressão incompleta');
+    if(t.t==='n')return()=>t.v;
+    if(t.t==='o'&&t.v==='('){const a=expr();if(!eat(')'))throw new Error('Falta “)”');return a}
+    if(t.t==='i'){if(t.v==='x')return x=>x;if(t.v in CON)return()=>CON[t.v];if(t.v in FUN){if(!eat('('))throw new Error(t.v+' precisa de parênteses');const a=expr();if(!eat(')'))throw new Error('Falta “)”');const g=FUN[t.v];return x=>g(a(x))}throw new Error('Nome desconhecido: '+t.v)}
+    throw new Error('Expressão mal formada')};
+  const f=expr();if(i<toks.length)throw new Error('Sobrou algo no fim da expressão');return f;
+}
+/* ---------- leitura das listas ---------- */
+const split=s=>{s=s.trim();if(!s)return[];if(s.includes(';'))return s.split(/[;\n]+/).map(t=>t.trim()).filter(Boolean);if(/,\s/.test(s))return s.split(/,\s+/).map(t=>t.trim()).filter(Boolean);return s.split(/\s+/)};
+const decQ=t=>{const m=/^([+-]?)(\d*)(?:[.,](\d*))?$/.exec(t.replace('−','-'));if(!m||(m[2]===''&&!m[3]))return null;const fr=m[3]||'';return Q(BigInt((m[1]==='-'?'-':'')+(m[2]||'0')+fr),10n**BigInt(fr.length))};
+const parseTok=t=>{let q=null;const p=t.split('/');if(p.length===2){const a=decQ(p[0].trim()),b=decQ(p[1].trim());if(a&&b&&b.n!==0n)q=FQ.div(a,b)}else if(p.length===1)q=decQ(t);
+  if(q)return{q,f:qnum(q)};const v=compile(t)(0);if(!isFinite(v))throw new Error('Valor inválido: '+t);return{q:null,f:v}};
+/* ---------- polinômios (coeficientes do grau 0 para cima) ---------- */
+const pmul=(F,a,b)=>{const r=Array(a.length+b.length-1).fill(F.int(0));a.forEach((u,i)=>b.forEach((v,j)=>{r[i+j]=F.add(r[i+j],F.mul(u,v))}));return r};
+const padd=(F,a,b)=>{const r=[];for(let i=0;i<Math.max(a.length,b.length);i++)r.push(F.add(a[i]??F.int(0),b[i]??F.int(0)));return r};
+const F_=(F,v)=>F.lt0(v)?'('+F.fmt(v)+')':F.fmt(v);
+const pstr=(F,c,vr='<i>x</i>')=>{let s='';c.forEach((a,k)=>{if(F.isZ(a))return;const ng=F.lt0(a),ab=ng?F.neg(a):a,one=F.eq(ab,F.one)&&k>0;let co=one?'':F.fmt(ab);if(k>0&&!one&&F.isFrac(ab))co='('+co+')';const mon=k===0?'':vr+(k>1?sup(k):'');s+=(s?(ng?' − ':' + '):(ng?'−':''))+co+mon});return s||'0'};
+const fac=(F,xi)=>F.isZ(xi)?'<i>x</i>':`(<i>x</i> ${F.lt0(xi)?'+':'−'} ${F.fmt(F.lt0(xi)?F.neg(xi):xi)})`;
+const facAt=(F,xe,xi)=>`(${F.fmt(xe)} − ${F_(F,xi)})`;
+/* ---------- cálculo ---------- */
+let plotData=null;
+const store={get(){try{return JSON.parse(localStorage.getItem('interp-v1'))}catch(e){return null}},set(v){try{localStorage.setItem('interp-v1',JSON.stringify(v))}catch(e){}}};
+const ids=['xs','ys','xe','fx','mm','mode'];
+function run(){
+  const out={lag:'',nw:'',gn:'',er:''};$('ferr').textContent='';
+  store.set(Object.fromEntries(ids.map(k=>[k,$(k).value])));
+  try{
+    const xt=split($('xs').value),yt=split($('ys').value);
+    if(xt.length<2)throw new Error('Informe pelo menos dois nós.');
+    if(xt.length!==yt.length)throw new Error(`Há ${xt.length} nós e ${yt.length} valores: as listas precisam ter o mesmo tamanho.`);
+    if(xt.length>15)throw new Error('Use no máximo 15 nós.');
+    const xp=xt.map(parseTok),yp=yt.map(parseTok),ep=parseTok($('xe').value.trim()||'0');
+    const exact=$('mode').value==='q'&&[...xp,...yp,ep].every(v=>v.q);
+    const F=exact?FQ:FF,pick=v=>exact?v.q:v.f;
+    const X=xp.map(pick),Y=yp.map(pick),xe=pick(ep),n=X.length-1;
+    for(let i=0;i<=n;i++)for(let j=i+1;j<=n;j++)if(F.eq(X[i],X[j]))throw new Error(`Os nós x${i} e x${j} são iguais: os nós precisam ser distintos.`);
+    let f=null;const fs=$('fx').value.trim();if(fs)f=compile(fs);
+    const Z=F.int(0);
+    /* Lagrange */
+    let PL=Z,Lpoly=[Z];const lrows=[];
+    for(let k=0;k<=n;k++){
+      let nu=F.one,de=F.one,np=[F.one];const nf=[],df=[];
+      for(let i=0;i<=n;i++){if(i===k)continue;nu=F.mul(nu,F.sub(xe,X[i]));de=F.mul(de,F.sub(X[k],X[i]));np=pmul(F,np,[F.neg(X[i]),F.one]);nf.push(facAt(F,xe,X[i]));df.push(facAt(F,X[k],X[i]))}
+      const L=F.div(nu,de),t=F.mul(Y[k],L);PL=F.add(PL,t);
+      const Lp=np.map(c=>F.div(c,de));Lpoly=padd(F,Lpoly,Lp.map(c=>F.mul(c,Y[k])));
+      lrows.push({k,nf,df,nu,de,L,t,Lp});
+    }
+    out.lag=`<h2>1. Lagrange</h2><p class="eq"><i>L</i>${sub('k')}(<i>x</i>*) = ∏${sub('i≠k')} (<i>x</i>* − <i>x</i>${sub('i')}) / (<i>x</i>${sub('k')} − <i>x</i>${sub('i')}) &nbsp;e&nbsp; <i>P</i>${sub('n')}(<i>x</i>*) = Σ <i>y</i>${sub('k')} <i>L</i>${sub('k')}(<i>x</i>*)</p>
+    <ol class="steps">${lrows.map(r=>`<li><i>L</i>${sub(r.k)}(${F.fmt(xe)}) = ${r.nf.join('')} / ${r.df.join('')} = ${F.fmt(r.nu)} / ${F_(F,r.de)} = <b>${F.fmt(r.L)}</b>; &nbsp; <i>y</i>${sub(r.k)}·<i>L</i>${sub(r.k)} = ${F_(F,Y[r.k])}·${F_(F,r.L)} = <b>${F.fmt(r.t)}</b></li>`).join('')}</ol>
+    <p class="eq"><i>P</i>${sub(n)}(${F.fmt(xe)}) = ${lrows.map(r=>F_(F,r.t)).join(' + ')} = <b>${F.fmt(PL)}</b></p>
+    <details><summary>Polinômios base <i>L</i>${sub('k')}(<i>x</i>) expandidos</summary><ul class="steps">${lrows.map(r=>`<li><i>L</i>${sub(r.k)}(<i>x</i>) = ${pstr(F,r.Lp)}</li>`).join('')}</ul></details>`;
+    /* Diferenças divididas */
+    const D=[Y.slice()];const dsteps=[];
+    for(let k=1;k<=n;k++){D[k]=[];for(let i=0;i<=n-k;i++){const nu=F.sub(D[k-1][i+1],D[k-1][i]),de=F.sub(X[i+k],X[i]);D[k][i]=F.div(nu,de);
+      dsteps.push(`<i>f</i>[${X.slice(i,i+k+1).map(F.fmt).join('; ')}] = (${F.fmt(D[k-1][i+1])} − ${F_(F,D[k-1][i])}) / (${F.fmt(X[i+k])} − ${F_(F,X[i])}) = ${F.fmt(nu)} / ${F_(F,de)} = <b>${F.fmt(D[k][i])}</b>`)}}
+    const a=D.map(c=>c[0]);
+    let PN=a[n];const hs=[`<i>P</i> ← <i>a</i>${sub(n)} = ${F.fmt(a[n])}`];
+    for(let k=n-1;k>=0;k--){const old=PN;PN=F.add(a[k],F.mul(F.sub(xe,X[k]),PN));hs.push(`<i>P</i> ← <i>a</i>${sub(k)} + (<i>x</i>* − <i>x</i>${sub(k)})·<i>P</i> = ${F.fmt(a[k])} + ${facAt(F,xe,X[k])}·${F_(F,old)} = <b>${F.fmt(PN)}</b>`)}
+    let Npoly=[a[n]];for(let k=n-1;k>=0;k--)Npoly=padd(F,pmul(F,Npoly,[F.neg(X[k]),F.one]),[a[k]]);
+    let nform='';for(let k=0;k<=n;k++){const ab=F.lt0(a[k])?F.neg(a[k]):a[k];if(k===0){nform=F.fmt(a[0]);continue}if(F.isZ(a[k]))continue;nform+=(F.lt0(a[k])?' − ':' + ')+(F.eq(ab,F.one)?'':(F.isFrac(ab)?'('+F.fmt(ab)+')':F.fmt(ab)))+X.slice(0,k).map(xi=>fac(F,xi)).join('')}
+    out.nw=`<h2>2. Diferenças divididas e forma de Newton</h2>
+    <div class="scroll"><table><thead><tr><th class="l">i</th><th><i>x</i>${sub('i')}</th>${D.map((_,k)=>`<th>${k===0?'<i>f</i>[<i>x</i>'+sub('i')+']':'ordem '+k}</th>`).join('')}</tr></thead><tbody>
+    ${X.map((xi,i)=>`<tr${i===0?' class="hi"':''}><td class="l">${i}</td><td>${F.fmt(xi)}</td>${D.map((c,k)=>`<td>${c[i]!==undefined?F.fmt(c[i]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="note">Linha destacada: coeficientes de Newton <i>a</i>${sub('k')} = <i>f</i>[<i>x</i>${sub(0)}, …, <i>x</i>${sub('k')}]. Cada coluna de ordem <i>k</i> começa no nó <i>x</i>${sub('i')} da linha.</p>
+    <details open><summary>Cada conta da tabela</summary><ol class="steps">${dsteps.map(s=>`<li>${s}</li>`).join('')}</ol></details>
+    <h3>Forma de Newton</h3><p class="eq"><i>P</i>${sub(n)}(<i>x</i>) = ${nform}</p>
+    <h3>Avaliação encaixada (Horner) em <i>x</i>* = ${F.fmt(xe)}</h3><ol class="steps">${hs.map(s=>`<li>${s}</li>`).join('')}</ol>`;
+    /* Gregory–Newton */
+    let PG=null,PR=null,uniform=true,h=F.sub(X[1],X[0]);
+    for(let i=1;i<n;i++)if(!F.eq(F.sub(X[i+1],X[i]),h))uniform=false;
+    if(!uniform){out.gn=`<h2>3. Gregory–Newton</h2><div class="warn">Os nós não são igualmente espaçados (os passos <i>x</i>${sub('i+1')} − <i>x</i>${sub('i')} valem ${X.slice(1).map((x,i)=>F.fmt(F.sub(x,X[i]))).join('; ')}). Gregory–Newton exige passo <i>h</i> constante; use Lagrange ou Newton.</div>`}
+    else{
+      const Dl=[Y.slice()];const fsteps=[];
+      for(let k=1;k<=n;k++){Dl[k]=[];for(let i=0;i<=n-k;i++){Dl[k][i]=F.sub(Dl[k-1][i+1],Dl[k-1][i]);fsteps.push(`Δ${k>1?sup(k):''}<i>y</i>${sub(i)} = ${F.fmt(Dl[k-1][i+1])} − ${F_(F,Dl[k-1][i])} = <b>${F.fmt(Dl[k][i])}</b>`)}}
+      const u=F.div(F.sub(xe,X[0]),h),s=F.div(F.sub(xe,X[n]),h);
+      let c=F.one,cs=F.one;PG=Y[0];PR=Y[n];const pr=[[0,'1',F.one,Y[0],Y[0]]],rr=[[0,'1',F.one,Y[n],Y[n]]];
+      for(let k=1;k<=n;k++){c=F.mul(c,F.div(F.sub(u,F.int(k-1)),F.int(k)));const t=F.mul(c,Dl[k][0]);PG=F.add(PG,t);pr.push([k,'',c,Dl[k][0],t]);
+        cs=F.mul(cs,F.div(F.add(s,F.int(k-1)),F.int(k)));const tr=F.mul(cs,Dl[k][n-k]);PR=F.add(PR,tr);rr.push([k,'',cs,Dl[k][n-k],tr])}
+      const tbl=(rows,cn,dn)=>`<div class="scroll"><table><thead><tr><th class="l">k</th><th>${cn}</th><th>${dn}</th><th>termo</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="l">${r[0]}</td><td>${F.fmt(r[2])}</td><td>${F.fmt(r[3])}</td><td>${F.fmt(r[4])}</td></tr>`).join('')}</tbody></table></div>`;
+      out.gn=`<h2>3. Diferenças finitas e Gregory–Newton</h2><p>Malha uniforme com passo <i>h</i> = ${F.fmt(h)}.</p>
+      <div class="scroll"><table><thead><tr><th class="l">i</th><th><i>x</i>${sub('i')}</th><th><i>y</i>${sub('i')}</th>${Dl.slice(1).map((_,k)=>`<th>Δ${k+1>1?sup(k+1):''}<i>y</i></th>`).join('')}</tr></thead><tbody>
+      ${X.map((xi,i)=>`<tr><td class="l">${i}</td><td>${F.fmt(xi)}</td>${Dl.map((col,k)=>`<td class="${(i===0||i===n-k)&&col[i]!==undefined?'hi':''}">${col[i]!==undefined?F.fmt(col[i]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="note">Destaque: a primeira linha (Δ${sup('k')}<i>y</i>${sub(0)}, progressiva) e a última diagonal (∇${sup('k')}<i>y</i>${sub('n')} = Δ${sup('k')}<i>y</i>${sub('n−k')}, regressiva).</p>
+      <details><summary>Cada conta da tabela</summary><ol class="steps">${fsteps.map(s=>`<li>${s}</li>`).join('')}</ol></details>
+      <div class="cols"><div><h3>Progressiva: <i>u</i> = (<i>x</i>* − <i>x</i>${sub(0)})/<i>h</i> = ${F.fmt(u)}</h3>
+      <p class="eq"><i>P</i>${sub(n)} = Σ C(<i>u</i>, <i>k</i>) Δ${sup('k')}<i>y</i>${sub(0)}, &nbsp;C(<i>u</i>,<i>k</i>) = C(<i>u</i>,<i>k</i>−1)·(<i>u</i>−<i>k</i>+1)/<i>k</i></p>
+      ${tbl(pr,'C(<i>u</i>,<i>k</i>)','Δ<sup>k</sup><i>y</i><sub>0</sub>')}<p class="eq">Soma: <b>${F.fmt(PG)}</b></p></div>
+      <div><h3>Regressiva: <i>s</i> = (<i>x</i>* − <i>x</i>${sub('n')})/<i>h</i> = ${F.fmt(s)}</h3>
+      <p class="eq"><i>P</i>${sub(n)} = Σ C(<i>s</i>+<i>k</i>−1, <i>k</i>) ∇${sup('k')}<i>y</i>${sub('n')}, &nbsp;coef. ← coef.·(<i>s</i>+<i>k</i>−1)/<i>k</i></p>
+      ${tbl(rr,'C(<i>s</i>+<i>k</i>−1,<i>k</i>)','∇<sup>k</sup><i>y</i><sub>n</sub>')}<p class="eq">Soma: <b>${F.fmt(PR)}</b></p></div></div>`;
+    }
+    /* Erro */
+    let om=F.one;X.forEach(xi=>{om=F.mul(om,F.sub(xe,xi))});let fct=1;for(let k=2;k<=n+1;k++)fct*=k;
+    const omN=F.num(om),PLn=F.num(PL);const lo=Math.min(...X.map(F.num),F.num(xe)),hi=Math.max(...X.map(F.num),F.num(xe));
+    let Ms=$('mm').value.trim(),M=null,Mest=false;if(Ms){M=parseTok(Ms).f}
+    if(M===null&&f&&n+1<=8){const w=(hi-lo)||1,st=w/(12*(n+1));let best=0;const bin=[];for(let j=0;j<=n+1;j++){let b=1;for(let i=0;i<j;i++)b=b*(n+1-i)/(i+1);bin.push(b)}
+      for(let c=0;c<=200;c++){const z0=lo+(w-st*(n+1))*c/200;let s=0;for(let j=0;j<=n+1;j++)s+=((n+1-j)%2?-1:1)*bin[j]*f(z0+j*st);const d=Math.abs(s/st**(n+1));if(isFinite(d)&&d>best)best=d}
+      if(best>0){M=best;Mest=true}}
+    let er=`<h2>4. Erro de interpolação</h2><p class="eq"><i>f</i>(<i>x</i>) − <i>P</i>${sub(n)}(<i>x</i>) = <i>f</i>${sup('(n+1)')}(ξ)/(<i>n</i>+1)! · ω(<i>x</i>), &nbsp; ω(<i>x</i>) = ∏(<i>x</i> − <i>x</i>${sub('i')})</p>
+    <ul class="steps"><li>ω(${F.fmt(xe)}) = ${X.map(xi=>facAt(F,xe,xi)).join('')} = <b>${F.fmt(om)}</b></li><li>(<i>n</i>+1)! = ${n+1}! = ${fct}</li>`;
+    if(M!==null)er+=`<li>${Mest?'Estimativa numérica de max|<i>f</i>'+sup('('+(n+1)+')')+'| em ['+fmtNum(lo)+'; '+fmtNum(hi)+'] ≈ '+fmtNum(M)+' <span class="note">(aproximada, por diferenças finitas; informe o valor exato no campo para uma cota rigorosa)</span>':'<i>M</i> = max|<i>f</i>'+sup('('+(n+1)+')')+'| = '+fmtNum(M)}</li>
+      <li>Cota: |<i>f</i>(<i>x</i>*) − <i>P</i>${sub(n)}(<i>x</i>*)| ≤ <i>M</i>·|ω(<i>x</i>*)|/(<i>n</i>+1)! = ${fmtNum(M)}·${fmtNum(Math.abs(omN))}/${fct} = <b>${fmtNum(M*Math.abs(omN)/fct)}</b></li>`;
+    if(f){const fv=f(F.num(xe));er+=`<li><i>f</i>(${F.fmt(xe)}) = ${fmtNum(fv)}; &nbsp; erro real |<i>f</i>(<i>x</i>*) − <i>P</i>${sub(n)}(<i>x</i>*)| = <b>${fmtNum(Math.abs(fv-PLn))}</b>${M!==null?(Math.abs(fv-PLn)<=M*Math.abs(omN)/fct*(1+1e-9)+1e-14?' <span style="color:var(--ok)">(dentro da cota)</span>':' <span style="color:var(--bad)">(acima da cota: confira M)</span>'):''}</li>`;
+      const bad=X.map((xi,i)=>Math.abs(f(F.num(xi))-F.num(Y[i]))).some(d=>d>1e-8*Math.max(1,...Y.map(y=>Math.abs(F.num(y)))));if(bad)er+=`<li class="err">Atenção: os valores <i>y</i>${sub('i')} digitados não batem com <i>f</i>(<i>x</i>${sub('i')}). Use “Preencher <i>y</i> com <i>f</i>” se for o caso.</li>`}
+    if(M===null&&!f)er+=`<li class="note">Informe <i>f</i>(<i>x</i>) ou max|<i>f</i>${sup('(n+1)')}| para obter a cota e o erro real.</li>`;
+    out.er=er+'</ul>';
+    /* resumo */
+    const chk=(lab,v)=>v===null?`<span class="chip na">${lab}: não se aplica</span>`:`<span class="chip ${F.eq(v,PL)?'ok':'bad'}">${lab}: ${F.fmt(v)} ${F.eq(v,PL)?'✓':'✗'}</span>`;
+    const samePoly=Lpoly.every((c,i)=>F.eq(c,Npoly[i]??F.int(0)));
+    const nodesOk=X.every((xi,i)=>{let v=F.int(0);for(let k=Lpoly.length-1;k>=0;k--)v=F.add(F.mul(v,xi),Lpoly[k]);return F.eq(v,Y[i])});
+    let deg=Lpoly.length-1;while(deg>0&&F.isZ(Lpoly[deg]))deg--;
+    $('rhead').innerHTML=`${n+1} nós · grau ≤ ${n}${deg<n?` (o interpolador tem grau ${deg})`:''} · aritmética ${exact?'exata':'decimal'}`;
+    $('rbig').innerHTML=`<div><i>P</i>${sub(n)}(${F.fmt(xe)}) =</div><div class="big">${F.fmt(PL)}</div>${exact&&FQ.isFrac(PL)?`<div class="note">≈ ${fmtNum(qnum(PL))}</div>`:''}`;
+    $('rpoly').innerHTML=`<i>P</i>${sub(n)}(<i>x</i>) = ${pstr(F,Lpoly)}`;
+    $('chips').innerHTML=chk('Lagrange',PL)+chk('Newton',PN)+chk('G–N progressiva',PG)+chk('G–N regressiva',PR)+`<span class="chip ${samePoly?'ok':'bad'}">mesmo polinômio ${samePoly?'✓':'✗'}</span><span class="chip ${nodesOk?'ok':'bad'}">P(x<sub>i</sub>) = y<sub>i</sub> ${nodesOk?'✓':'✗'}</span>`;
+    $('lgf').style.display=f?'':'none';
+    plotData={X:X.map(F.num),Y:Y.map(F.num),a:a.map(F.num),xe:F.num(xe),pe:PLn,f};
+  }catch(e){$('ferr').textContent=e.message;$('rbig').innerHTML='';$('rpoly').innerHTML='';$('chips').innerHTML='';$('rhead').textContent='Corrija os dados ao lado.';plotData=null}
+  const cl=h=>h.replace(/= ≈/g,'≈');$('sLag').innerHTML=cl(out.lag);$('sNew').innerHTML=cl(out.nw);$('sGN').innerHTML=cl(out.gn);$('sErr').innerHTML=cl(out.er);
+  draw();
+}
+/* ---------- gráfico ---------- */
+const svg=$('plot');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!plotData||!W){svg.innerHTML='';return}
+  const{X,Y,a,xe,pe,f}=plotData;const ev=x=>{let p=a[a.length-1];for(let k=a.length-2;k>=0;k--)p=a[k]+(x-X[k])*p;return p};
+  let x0=Math.min(...X,xe),x1=Math.max(...X,xe);const pad=(x1-x0)*0.08||1;x0-=pad;x1+=pad;
+  const N=Math.max(120,Math.round(W/2)),ps=[],fs=[];for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N;ps.push([x,ev(x)]);if(f){const v=f(x);fs.push([x,isFinite(v)?v:NaN])}}
+  const ys=[...Y,pe,...ps.map(p=>p[1]),...fs.map(p=>p[1]).filter(isFinite)];let y0=Math.min(...ys),y1=Math.max(...ys);
+  const ymr=Math.max(...Y.map(Math.abs),1);y0=Math.max(y0,-6*ymr-1);y1=Math.min(y1,6*ymr+1);const py=(y1-y0)*0.1||1;y0-=py;y1+=py;
+  const m={l:W<520?36:48,r:12,t:12,b:28};const sx=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),sy=y=>m.t+(y1-y)/(y1-y0)*(H-m.t-m.b);
+  const tick=(lo,hi,c)=>{const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/c)));const s=[1,2,5,10].map(k=>k*st).find(k=>(hi-lo)/k<=c);const r=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-12;v+=s)r.push(+v.toFixed(10));return r};
+  const lab=v=>fmtNum(v).replace(/<[^>]+>/g,'');let g='';
+  tick(x0,x1,W<520?4:8).forEach(v=>{g+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${sx(v)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${lab(v)}</text>`});
+  tick(y0,y1,6).forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${lab(v)}</text>`});
+  const path=pts=>{let d='',pen=false;pts.forEach(([x,y])=>{if(!isFinite(y)||y<y0-(y1-y0)||y>y1+(y1-y0)){pen=false;return}d+=(pen?'L':'M')+sx(x).toFixed(1)+','+sy(y).toFixed(1);pen=true});return d};
+  g+=`<defs><clipPath id="cp"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath></defs><g clip-path="url(#cp)">`;
+  g+=`<line x1="${sx(xe)}" x2="${sx(xe)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="4"/>`;
+  if(f)g+=`<path d="${path(fs)}" fill="none" stroke="var(--fcol)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  g+=`<path d="${path(ps)}" fill="none" stroke="var(--curve)" stroke-width="2.5"/>`;
+  X.forEach((x,i)=>{g+=`<circle cx="${sx(x)}" cy="${sy(Y[i])}" r="5.5" fill="var(--bg)" stroke="var(--curve)" stroke-width="2.5"/>`});
+  if(isFinite(pe))g+=`<rect x="${sx(xe)-6}" y="${sy(pe)-6}" width="12" height="12" fill="var(--acc)" stroke="var(--accInk)" stroke-width="2" transform="rotate(45 ${sx(xe)} ${sy(pe)})"/>`;
+  svg.innerHTML=g+'</g>';
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+/* ---------- eventos ---------- */
+let tm;$('frm').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,250)});
+$('frm').addEventListener('submit',e=>{e.preventDefault();run()});
+const setv=o=>{ids.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});run()};
+$('ex1').addEventListener('click',()=>setv({xs:'0; 1; 2',ys:'1; 2; 0',xe:'1,5',fx:'',mm:'',mode:'q'}));
+$('ex2').addEventListener('click',()=>setv({xs:'-1; -0,5; 0; 0,5; 1',ys:'',xe:'0,9',fx:'1/(1+25x^2)',mm:'',mode:'q'}));
+$('fill').addEventListener('click',()=>{try{const f=compile($('fx').value.trim()||'?');$('ys').value=split($('xs').value).map(t=>{const v=f(parseTok(t).f);return String(parseFloat(v.toPrecision(12))).replace('.',',')}).join('; ');run()}catch(e){$('ferr').textContent=$('fx').value.trim()?e.message:'Escreva f(x) primeiro.'}});
+const ex2=$('ex2');ex2.addEventListener('click',()=>$('fill').click());
+const saved=store.get();if(saved)ids.forEach(k=>{if(saved[k]!==undefined)$(k).value=saved[k]});
+run();
+}
+</script>
+</body>
+</html>
